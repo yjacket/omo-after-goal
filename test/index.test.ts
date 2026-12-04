@@ -732,6 +732,8 @@ describe("held delivery", () => {
 		["the interrupted-run hold", [{ kind: "session_hold", key: "interrupted-run" }], "예약 작업 대기 중: 중단됐던 세션이라 재개하면 실행합니다"],
 		["a Stop hold", [{ kind: "session_hold", key: "stop" }], "예약 작업 대기 중: 세션이 멈춰 있어 재개하면 실행합니다"],
 		["Stop over the interrupted-run hold", [{ kind: "session_hold", key: "interrupted-run" }, { kind: "session_hold", key: "stop" }], "예약 작업 대기 중: 세션이 멈춰 있어 재개하면 실행합니다"],
+		["the refused-history hold", [{ kind: "blocked_by_history", key: "blocked-by-history" }], "예약 작업 대기 중: 모델이 대화를 거부해 멈춰 있어 입력하면 실행합니다"],
+		["Stop over the refused-history hold", [{ kind: "blocked_by_history", key: "blocked-by-history" }, { kind: "session_hold", key: "stop" }], "예약 작업 대기 중: 세션이 멈춰 있어 재개하면 실행합니다"],
 	] as const) {
 		test(`(k3) a fired job waits in the store under ${label}, tells once, then delivers once after resume`, async () => {
 			const env = makeEnv();
