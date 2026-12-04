@@ -187,15 +187,21 @@ export function createAfterGoal(options: Options) {
 		}
 
 		// omo holds every extension-started turn after the user's Stop (5.1.44+) and in a session reopened after it
-		// died mid-run (5.1.48+, senpi#4206) until terminal input or /resume. A message sent then waits unseen in
-		// the engine, so the fired job keeps its slot (and survives a restart) until the hold is gone.
+		// died mid-run (5.1.48+, senpi#4206) until terminal input or /resume, and after two policy refusals in a row
+		// on one model (5.1.96+, senpi#8012) until terminal input or a model switch. A message sent then waits unseen
+		// in the engine, so the fired job keeps its slot (and survives a restart) until the hold is gone.
 		function holdText(): string | undefined {
 			try {
 				const holds = ctx.getPauseState?.()?.holds;
 				if (!Array.isArray(holds)) return undefined;
-				const live = holds.filter((hold: any) => hold?.kind === "session_hold" || hold?.kind === "inherited_hold");
+				const live = holds.filter(
+					(hold: any) => hold?.kind === "session_hold" || hold?.kind === "inherited_hold" || hold?.kind === "blocked_by_history",
+				);
 				if (live.length === 0) return undefined;
-				const interruptedOnly = live.every((hold: any) => hold.kind === "session_hold" && hold.key === "interrupted-run");
+				if (live.every((hold: any) => hold.kind === "blocked_by_history")) return "예약 작업 대기 중: 모델이 대화를 거부해 멈춰 있어 입력하면 실행합니다";
+				const interruptedOnly = live.every(
+					(hold: any) => (hold.kind === "session_hold" && hold.key === "interrupted-run") || hold.kind === "blocked_by_history",
+				);
 				return interruptedOnly
 					? "예약 작업 대기 중: 중단됐던 세션이라 재개하면 실행합니다"
 					: "예약 작업 대기 중: 세션이 멈춰 있어 재개하면 실행합니다";
